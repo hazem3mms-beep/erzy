@@ -18,6 +18,8 @@ public class OverlayService extends Service {
         startForegroundWithNotification();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         surface = new SurfaceView(this);
+        surface.setZOrderOnTop(true);
+        surface.setZOrderMediaOverlay(true);
         surface.getHolder().setFormat(PixelFormat.TRANSLUCENT);
         surface.getHolder().addCallback(new SurfaceHolder.Callback() {
             public void surfaceCreated(SurfaceHolder h) { nativeSetSurface(h.getSurface()); }
