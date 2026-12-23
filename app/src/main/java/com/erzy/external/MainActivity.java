@@ -6,7 +6,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(this); t.setText("System Service"); t.setTextSize(22); l.addView(t);
+        TextView t = new TextView(this); t.setText("Eternal"); t.setTextSize(22); l.addView(t);
         Button btn = new Button(this); btn.setText("Start");
         btn.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
