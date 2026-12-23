@@ -15,7 +15,7 @@
                  android:exported="false"
                  android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                      android:value="System overlay service" />
+                      android:value="System overlay" />
         </service>
     </application>
 </manifest>
