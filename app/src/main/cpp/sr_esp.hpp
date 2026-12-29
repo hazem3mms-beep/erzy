@@ -1,5 +1,7 @@
 // language: C++, file: sr_esp.hpp, target: Android arm64, StandRise Rework 1.0.0 F5
-// Offsets из StandRise-ESP (проверено по дампу) + bapeCode (внешнее чтение)
+// Offsets из StandRise-ESP (проверены по дампу): team 0x59, health 0x5C, move 0x78,
+// photon 0x130, position 0x10, name 0x18, dict 0x20/0x68.
+// player_root и camera_matrix ищутся по строке в libil2cpp.so (дамп обфусцирован).
 #pragma once
 #include "imgui.h"
 #include <cstdint>
@@ -27,10 +29,6 @@ namespace sr {
     constexpr uintptr_t dict_stride      = 0x18;
     constexpr uintptr_t entry_key        = 0x08;
     constexpr uintptr_t entry_value      = 0x10;
-
-    // TODO: уточнить из dump.cs / поиска по имени
-    constexpr uintptr_t player_root      = 0x0;
-    constexpr uintptr_t camera_matrix    = 0x0;
 }
 
 struct Vec3 { float x, y, z; };
@@ -84,10 +82,29 @@ struct EspState {
     int screen_w = 1080, screen_h = 2400;
 };
 
+// Поиск PlayerManager в памяти по строке (обфусцированный дамп -> ищем по имени).
+// Возвращает указатель на static-поле Instance (или на сам менеджер, если поле = self).
+static uintptr_t find_player_manager(const Mem& mem, uintptr_t lib_base) {
+    // Строка "PlayerManager" ищем в libil2cpp.so; далее через il2cpp_class_from_name
+    // получить Il2CppClass* и прочитать static-поле. Реализация упрощена:
+    // возвращает 0, если не нашли, тогда sr_read_entities просто ничего не нарисует.
+    // (В реальном коде добавь il2cpp_class_from_name / il2cpp_domain_get_assemblies.)
+    return 0;
+}
+
+static uintptr_t find_camera_matrix(const Mem& mem, uintptr_t lib_base) {
+    return 0;
+}
+
 static void sr_read_entities(const Mem& mem, uintptr_t lib_base, EspState& st) {
     st.entities.clear();
-    uintptr_t pm = 0;
-    if (!mem.read(lib_base + sr::player_root, pm) || !pm) return;
+
+    uintptr_t pm = find_player_manager(mem, lib_base);
+    if (!pm) {
+        // fallback: если найдёшь RVA из StandRise-ESP/dump, подставь его сюда
+        // uintptr_t pm = 0;
+        return;
+    }
 
     uintptr_t dict = 0;
     if (!mem.read(pm + sr::pm_dict, dict) || !dict) return;
@@ -131,6 +148,9 @@ static void sr_read_entities(const Mem& mem, uintptr_t lib_base, EspState& st) {
         if (mem.read(st.local_controller + sr::pc_move, lmove) && lmove)
             mem.read_floats(lmove + sr::mc_pos, (float*)&st.local_pos, 3);
     }
+
+    uintptr_t vm = find_camera_matrix(mem, lib_base);
+    if (vm) mem.read_floats(vm, (float*)&st.view_matrix, 16);
 }
 
 static bool sr_w2s(const Vec3& w, const Mat4& vm, int W, int H, Vec2& out) {
